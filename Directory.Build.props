@@ -1,9 +1,9 @@
 <Project>
 
   <PropertyGroup>
-    <!-- Native libtorch backend: cpu | cuda-windows | cuda-linux. Chosen with -p:TorchBackend=... -->
+    <!-- Native libtorch backend: cpu | cuda-windows | cuda-linux | managed. Chosen with -p:TorchBackend=... -->
     <TorchBackend Condition="'$(TorchBackend)' == ''">cpu</TorchBackend>
-    <TorchSharpVersion>0.107.*</TorchSharpVersion>
+    <TorchSharpVersion>0.107.0</TorchSharpVersion>
     <!-- Shared model-agnostic code. Default: sibling folder; override with -p:MusicGenCoreDir=... -->
     <MusicGenCoreDir Condition="'$(MusicGenCoreDir)' == '' and Exists('$(MSBuildThisFileDirectory)third_party/musicgen-core')">$(MSBuildThisFileDirectory)third_party/musicgen-core</MusicGenCoreDir>
     <MusicGenCoreDir Condition="'$(MusicGenCoreDir)' == ''">$(MSBuildThisFileDirectory)../musicgen-core</MusicGenCoreDir>
@@ -41,5 +41,9 @@
     <PackageReference Include="Tokenizers.DotNet" Version="$(TokenizersVersion)" />
     <PackageReference Condition="'$(TokenizerRuntime)' != ''" Include="Tokenizers.DotNet.runtime.$(TokenizerRuntime)" Version="$(TokenizersVersion)" />
   </ItemGroup>
+
+  <!-- managed: no backend package at all. The csprojs reference the managed TorchSharp themselves, which carries its small LibTorchSharp wrapper; the
+       libtorch of a backend is what is left out. The components release publishes the services like this (framework-dependent, no libtorch) and the
+       installer fetches the libtorch of the chosen backend from NuGet (docs/COMPONENTS.md). -->
 
 </Project>
