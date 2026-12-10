@@ -3,7 +3,7 @@
 ## 1. Header index and validation
 
 - [x] 1.0 Raise `TorchSharpVersion` to `0.107.*` in `Directory.Build.props` (libtorch 2.10.0 with CUDA 12.8, the same torch 2.10.0 as the golden run and compatible with Blackwell); verify that `dotnet build` and `dotnet test -p:TorchBackend=cpu` remain green without new warnings, note here any API change that forces code changes, and confirm on the CUDA machine (4070/5060 Ti) that `-p:TorchBackend=cuda-linux` resolves the package and `torch.cuda.is_available()` is true
-  - Result (2026-10-20, CachyOS, .NET SDK 10.0.111 compiling net8.0): no API or code changes; `dotnet build` 0 warnings (same as with 0.105); `dotnet test -p:TorchBackend=cpu` 9/9 with `HEARTMULA_CKPT`. With `cuda-linux` libtorch-cuda-12.8 2.10.0 is resolved, `torch.cuda.is_available()` = true with 2 devices (4070 and 5060 Ti) and bf16 matmul correct on both.
+  - Result (2026-10-20, CachyOS, .NET SDK 10.0.111 compiling net10.0): no API or code changes; `dotnet build` 0 warnings (same as with 0.105); `dotnet test -p:TorchBackend=cpu` 9/9 with `HEARTMULA_CKPT`. With `cuda-linux` libtorch-cuda-12.8 2.10.0 is resolved, `torch.cuda.is_available()` = true with 2 devices (4070 and 5060 Ti) and bf16 matmul correct on both.
 - [x] 1.1 Add in `Weights/` a headers-only checkpoint index (JSON index or single file → key, shard, dtype, shape) that validates each shard against the index; verify with xUnit tests on synthetic shards: exact keys, shard with missing/extra key fails naming shard and keys, and single-file case
 - [x] 1.2 Cover unsupported dtype with an error that names tensor and dtype; verify with a test that fabricates a header with an unknown dtype
 
