@@ -208,6 +208,9 @@ Which mode to use is a trade-off you can change with one setting: `codec` (the d
 dotnet publish src/HeartMuLa.Net.Server -c Release -p:TorchBackend=cuda-linux -o /opt/heartmula-server
 ```
 
+This needs the ASP.NET Core 10 runtime on the machine. To publish it with the runtime included (nothing to install on the target), add
+`-r linux-x64 --self-contained true`.
+
 ```ini
 # /etc/systemd/system/heartmula.service
 [Unit]
@@ -330,12 +333,30 @@ Three things that look alike but are not interchangeable (the compiler cannot te
    dotnet test  HeartMuLa.Net.sln -c Release -p:TorchBackend=cpu
    ```
 
-   `[RequiresCheckpoint]` tests are skipped unless `HEARTMULA_CKPT` points to an existing directory. It must be the directory that contains
-   `HeartMuLa-oss-3B/` and `HeartCodec-oss/` (the same one passed to `--ckpt`):
+   `[RequiresCheckpoint]` tests are skipped unless `HEARTMULA_CKPT` points to an existing directory **and** `HEARTMULA_DEVICE` is set to `cpu` or `cuda`.
+   The device has no silent default: a real-model run on CPU takes tens of minutes and loads about 10 GB, so it has to be asked for. Without
+   `HEARTMULA_DEVICE` every real-model test is reported as skipped, with the reason, and the whole solution finishes in seconds.
+   `HEARTMULA_CKPT` must be the directory that contains `HeartMuLa-oss-3B/` and `HeartCodec-oss/` (the same one passed to `--ckpt`):
    ```
-   HEARTMULA_CKPT="$HOME/Proyectos/heartmula-models" dotnet test HeartMuLa.Net.sln -c Release -p:TorchBackend=cpu
+   HEARTMULA_CKPT="$HOME/Proyectos/heartmula-models" HEARTMULA_DEVICE=cpu dotnet test HeartMuLa.Net.sln -c Release -p:TorchBackend=cpu
    ```
    (in fish: `set -x HEARTMULA_CKPT $HOME/Proyectos/heartmula-models`). With it the loading and parity tests against HeartMuLa-oss-3B run too.
+   On a GPU, build with `-p:TorchBackend=cuda-linux` (or `cuda-windows`) and set `HEARTMULA_DEVICE=cuda`; `HEARTMULA_CODEC_DEVICE` puts the codec on
+   another card (it follows the model's device by default). To choose the card, set `CUDA_VISIBLE_DEVICES` together with `CUDA_DEVICE_ORDER=PCI_BUS_ID`,
+   so that the tests that read the video memory with `nvidia-smi` look at the same card as torch.
+
+   The solution has two test projects, and each loads a model of several GB. `dotnet test HeartMuLa.Net.sln` runs them one after the other
+   (`HeartMuLa.Net.Server.Tests` first runs `HeartMuLa.Net.Tests`, see the `RunAfterTheModelTests` target; a failure in the first does not hide the second).
+   Run in parallel on one card they ran out of video memory and failed each other's tests. A project run alone is not affected.
+   `RealIsolationTests.Inprocess_mode_…` keeps the model loaded next to the codec and is skipped, saying so, on a model card with less than 15 GB.
+
+   One limit remains. TorchSharp 0.107 has no `cuda.empty_cache()`, so the models that the in-process tests load into the test process stay on the card
+   until that process ends, and `RealIsolationTests` (whose `process` tests start a worker that loads another model on the same card) then run out of
+   memory on a 16 GB card if the whole server project runs in one go. Run that class on its own and the rest apart:
+   ```
+   dotnet test tests/HeartMuLa.Net.Server.Tests -c Release -p:TorchBackend=cuda-linux --filter "FullyQualifiedName~RealIsolationTests"
+   dotnet test tests/HeartMuLa.Net.Server.Tests -c Release -p:TorchBackend=cuda-linux --filter "FullyQualifiedName!~RealIsolationTests"
+   ```
    They all share a single loaded model (the `RealModel` collection), so the model-related part of the suite takes about 3 minutes on CPU and the peak memory
    of the load (the `PeakMemory` test) is measured once, with no other model alive.
 

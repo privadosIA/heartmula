@@ -28,4 +28,14 @@
     <ProjectReference Include="$(MusicGenCoreDir)/src/MusicGen.Core.Testing/MusicGen.Core.Testing.csproj" />
   </ItemGroup>
 
+  <!--
+    dotnet test of the solution runs the test projects in parallel (dotnet passes its own -maxcpucount, which beats a Directory.Build.rsp), and with the real
+    checkpoint each one loads a model of several GB onto the same card: together they ran out of video memory and failed each other's tests.
+    Built from the solution, this project first runs the tests of HeartMuLa.Net.Tests (MSBuild shares that result with the solution's own request, so they
+    run once), and goes on whether or not they pass: a failure there must not hide the results here. Alone (dotnet test <this project>) it does nothing.
+  -->
+  <Target Name="RunAfterTheModelTests" BeforeTargets="VSTest" Condition="'$(BuildingSolutionFile)' == 'true'">
+    <MSBuild Projects="..\HeartMuLa.Net.Tests\HeartMuLa.Net.Tests.csproj" Targets="VSTest" ContinueOnError="true" />
+  </Target>
+
 </Project>

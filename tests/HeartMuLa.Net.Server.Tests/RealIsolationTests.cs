@@ -9,7 +9,9 @@ namespace HeartMuLa.Server.Tests;
 
 /// <summary>
 /// The isolation modes against the real checkpoint on the GPUs: the same WAV as the command line, video memory returned to its baseline, and the cost
-/// of each mode. Heavy (about 8 GB per model load, several minutes); skipped unless HEARTMULA_CKPT is set. HEARTMULA_RESULTS_FILE, when set, receives the numbers.
+/// of each mode. Heavy (about 8 GB per model load, several minutes); skipped unless HEARTMULA_CKPT and HEARTMULA_DEVICE are set. HEARTMULA_RESULTS_FILE, when
+/// set, receives the numbers. Run this class on its own (--filter RealIsolationTests): the in-process tests of the other classes leave their models on the card
+/// until the test process ends (TorchSharp 0.107 cannot empty the cache), and the worker of the process tests then does not fit next to them.
 /// </summary>
 [Collection("RealGpu")]
 public class RealIsolationTests
@@ -63,6 +65,12 @@ public class RealIsolationTests
         }
     }
 
+    /// <summary>
+    /// The model is on its card: 5 GB more than before, or, when an in-process test that ran earlier in this same process left its model resident (the baseline
+    /// is already that high), the card has not gone back down.
+    /// </summary>
+    private static bool ModelStaysOnItsCard(int before, int after) => after > before + 5000 || (before > 5000 && after >= before - SlackMiB);
+
     private static async Task<int> SettleMiB(int card)
     {
         await Task.Delay(1500);                                                  // the driver releases a dead process's memory a moment after it exits
@@ -97,7 +105,7 @@ public class RealIsolationTests
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
     }
 
-    [RequiresRealModel]
+    [RequiresRealModelOnCard(minGiB: 15)]                                      // the model stays loaded next to the codec: about 11 GiB, which a 12 GB card does not hold
     public async Task Inprocess_mode_gives_the_cli_wav_and_keeps_the_cards_occupied()
     {
         var ckpt = RealModel.Env.Dir!;
@@ -115,7 +123,7 @@ public class RealIsolationTests
             var (_, secs2) = await WaitFinal(client, second);
             int after0 = await SettleMiB(mc), after1 = cc == mc ? after0 : await SettleMiB(cc);
             Gpu.Record($"inprocess: first song {secs:F1} s, second song {secs2:F1} s (model stays loaded); model card {mc}: {base0} -> {after0} MiB, codec card {cc}: {base1} -> {after1} MiB");
-            Assert.True(after0 > base0 + 5000, "the model should still be on its card");
+            Assert.True(ModelStaysOnItsCard(base0, after0), "the model should still be on its card");
         }
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
     }
@@ -145,7 +153,7 @@ public class RealIsolationTests
             {
                 Assert.True(sameAsCli, "with the model and the codec on different devices the WAV should equal the CLI's (see the spec); finding recorded in the results file");
                 Assert.InRange(after1, 0, base1 + SlackMiB);                         // the codec's card is free again
-                Assert.True(after0 > base0 + 5000, "the model should still be on its card");
+                Assert.True(ModelStaysOnItsCard(base0, after0), "the model should still be on its card");
             }
         }
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);

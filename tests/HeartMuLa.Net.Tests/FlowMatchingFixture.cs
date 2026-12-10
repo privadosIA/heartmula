@@ -7,7 +7,7 @@ namespace HeartMuLa.Tests;
 
 /// <summary>
 /// HeartCodec-oss's flow matching (5.97 GB checkpoint, 339 tensors loaded) and its vocoder (335 MB) read once for the tests that use the real checkpoint, on the device of
-/// HEARTMULA_DEVICE (CPU by default). It does not touch the 7 GiB HeartMuLa model. It only exists when HEARTMULA_CKPT is set.
+/// HEARTMULA_DEVICE (required: without it the tests are skipped). It does not touch the 7 GiB HeartMuLa model. It only exists when HEARTMULA_CKPT and HEARTMULA_DEVICE are set.
 /// </summary>
 public sealed class FlowMatchingFixture : IDisposable
 {

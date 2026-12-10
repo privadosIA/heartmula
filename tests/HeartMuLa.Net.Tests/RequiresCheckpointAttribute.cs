@@ -2,10 +2,10 @@ using MusicGen.Core.Testing;
 
 namespace HeartMuLa.Tests;
 
-/// <summary>Checkpoint directory, taken from HEARTMULA_CKPT (never inside the repo); audio directory from HEARTMULA_AUDIO_DIR; device from HEARTMULA_DEVICE (cpu by default, or cuda).</summary>
+/// <summary>Checkpoint directory, taken from HEARTMULA_CKPT (never inside the repo); audio directory from HEARTMULA_AUDIO_DIR; device from HEARTMULA_DEVICE (cpu or cuda; the real-model tests are skipped, with a reason, until it is set).</summary>
 public static class Checkpoint
 {
-    public static readonly CheckpointEnvironment Env = new("HEARTMULA_CKPT", "HEARTMULA_AUDIO_DIR", "HEARTMULA_DEVICE");
+    public static readonly CheckpointEnvironment Env = new("HEARTMULA_CKPT", "HEARTMULA_AUDIO_DIR", "HEARTMULA_DEVICE", deviceRequired: true);
 
     public static string? Dir => Env.Dir;
 

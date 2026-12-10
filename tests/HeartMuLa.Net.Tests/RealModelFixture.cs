@@ -8,7 +8,7 @@ namespace HeartMuLa.Tests;
 /// <summary>
 /// A single HeartMuLa-oss-3B loaded in bf16 for all the tests that use the real model (loading, parity...).
 /// Being a collection fixture, xUnit runs those classes one after another so there are never two live models
-/// (or two memory peaks) at the same time. The device comes from HEARTMULA_DEVICE (cpu by default).
+/// (or two memory peaks) at the same time. The device comes from HEARTMULA_DEVICE (cpu or cuda; required, or the tests are skipped).
 /// The model (~7 GiB) only exists if HEARTMULA_CKPT is set.
 /// </summary>
 public sealed class RealModelFixture : IDisposable

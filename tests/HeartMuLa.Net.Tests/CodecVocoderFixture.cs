@@ -6,7 +6,7 @@ namespace HeartMuLa.Tests;
 
 /// <summary>
 /// HeartCodec-oss's vocoder decoder (335 MB, fp32) loaded once for the tests with the real checkpoint, on the device of
-/// HEARTMULA_DEVICE (CPU by default). It does not touch HeartMuLa's 7 GiB model. It only exists if HEARTMULA_CKPT is defined.
+/// HEARTMULA_DEVICE (required: without it the tests are skipped). It does not touch HeartMuLa's 7 GiB model. It only exists if HEARTMULA_CKPT and HEARTMULA_DEVICE are defined.
 /// </summary>
 public sealed class CodecVocoderFixture : IDisposable
 {

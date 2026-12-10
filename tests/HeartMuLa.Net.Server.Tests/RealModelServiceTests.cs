@@ -9,19 +9,31 @@ using MusicGen.Core.Testing;
 namespace HeartMuLa.Server.Tests;
 
 /// <summary>
-/// The service against the real checkpoint. Heavy: it loads HeartMuLa (≈8 GB) and runs the CLI once. Skipped unless HEARTMULA_CKPT is set.
-/// Devices: HEARTMULA_DEVICE for the model and HEARTMULA_CODEC_DEVICE for the codec (both cpu by default). Build with the matching
+/// The service against the real checkpoint. Heavy: it loads HeartMuLa (≈8 GB) and runs the CLI once. Skipped, with a reason, unless HEARTMULA_CKPT and
+/// HEARTMULA_DEVICE are set. Devices: HEARTMULA_DEVICE for the model (cpu or cuda) and HEARTMULA_CODEC_DEVICE for the codec (the model's device by default). Build with the matching
 /// -p:TorchBackend (cuda-linux for GPUs); the CLI child process runs from the same output folder.
 /// </summary>
 public static class RealModel
 {
-    public static readonly CheckpointEnvironment Env = new("HEARTMULA_CKPT", "HEARTMULA_AUDIO_DIR", "HEARTMULA_DEVICE");
+    public static readonly CheckpointEnvironment Env = new("HEARTMULA_CKPT", "HEARTMULA_AUDIO_DIR", "HEARTMULA_DEVICE", deviceRequired: true);
     public static string CodecDevice => Environment.GetEnvironmentVariable("HEARTMULA_CODEC_DEVICE") is { Length: > 0 } d ? d : Env.DeviceName;
 }
 
 public sealed class RequiresRealModelAttribute : RequiresCheckpointFactAttribute
 {
     public RequiresRealModelAttribute() : base(RealModel.Env) { }
+}
+
+/// <summary>
+/// [Fact] of the real model that also needs a card with at least <c>minGiB</c> of video memory for the model's device: it is skipped, with the card, its
+/// memory and the reason, when the card is smaller or the device is not a CUDA one. It only looks at the card the model runs on.
+/// </summary>
+public sealed class RequiresRealModelOnCardAttribute : RequiresCheckpointFactAttribute
+{
+    public RequiresRealModelOnCardAttribute(int minGiB) : base(RealModel.Env)
+    {
+        if (Skip is null) Skip = Gpu.CardTooSmallReason(RealModel.Env.DeviceName, minGiB);
+    }
 }
 
 /// <summary>The reference audio: what <c>generate --wav</c> writes, produced once per test run and shared by every real-model test class.</summary>
@@ -79,13 +91,44 @@ public static class RealCli
 /// <summary>Video memory in use, as <c>nvidia-smi</c> reports it, and a results file the heavy runs append their numbers to.</summary>
 public static class Gpu
 {
-    public static int UsedMiB(int index)
+    public static int UsedMiB(int index) => int.Parse(Query("memory.used", index), System.Globalization.CultureInfo.InvariantCulture);
+
+    public static int TotalMiB(int index) => int.Parse(Query("memory.total", index), System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// nvidia-smi's number for the card torch calls <c>cuda:index</c>. With CUDA_VISIBLE_DEVICES=1 the process sees that card as cuda:0, and nvidia-smi still
+    /// calls it 1 (run with CUDA_DEVICE_ORDER=PCI_BUS_ID so that both number the cards the same way). Unset, or not a list of numbers: the index itself.
+    /// </summary>
+    public static int Physical(int index)
     {
-        var psi = new ProcessStartInfo("nvidia-smi", $"--query-gpu=memory.used --format=csv,noheader,nounits -i {index}") { RedirectStandardOutput = true };
+        var visible = Environment.GetEnvironmentVariable("CUDA_VISIBLE_DEVICES")?.Split(',', StringSplitOptions.TrimEntries);
+        return visible is not null && index < visible.Length && int.TryParse(visible[index], out var card) ? card : index;
+    }
+
+    /// <summary>Why a card of at least <paramref name="minGiB"/> is not there for <paramref name="device"/> (a torch device name), or null when it is.</summary>
+    public static string? CardTooSmallReason(string device, int minGiB)
+    {
+        if (!device.StartsWith("cuda", StringComparison.OrdinalIgnoreCase)) return $"needs a CUDA card of at least {minGiB} GiB (the device is {device})";
+        try
+        {
+            var card = Index(device);
+            int total = TotalMiB(card);
+            if (total >= minGiB * 1024) return null;
+            return $"the model's card ({device}: {Query("name", card)}, {total / 1024.0:F1} GiB) has less than the {minGiB} GiB that the model and the codec need together while the model stays loaded";
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or FormatException or InvalidOperationException)
+        {
+            return $"cannot tell the memory of the model's card ({device}): nvidia-smi is not available or did not answer";
+        }
+    }
+
+    private static string Query(string field, int index)
+    {
+        var psi = new ProcessStartInfo("nvidia-smi", $"--query-gpu={field} --format=csv,noheader,nounits -i {Physical(index)}") { RedirectStandardOutput = true };
         using var p = Process.Start(psi)!;
         var text = p.StandardOutput.ReadToEnd().Trim();
         p.WaitForExit();
-        return int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        return text;
     }
 
     /// <summary>The card number of a device name such as <c>cuda:1</c>.</summary>

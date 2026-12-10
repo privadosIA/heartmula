@@ -90,4 +90,49 @@ public class CheckpointGatingTests
         try { Assert.Contains($"{dev}=cuda", new NeedsCpu(new CheckpointEnvironment(ckpt, null, dev)).Skip); }
         finally { Environment.SetEnvironmentVariable(ckpt, null); Environment.SetEnvironmentVariable(dev, null); }
     }
+
+    [Fact]
+    public void WhenTheDeviceIsRequired_ACheckpointWithoutTheDeviceVariableIsSkippedWithAReasonNamingTheDevice()
+    {
+        var ckpt = "MUSICGEN_CORE_TEST_CKPT4"; var dev = "MUSICGEN_CORE_TEST_DEV4";
+        Environment.SetEnvironmentVariable(ckpt, AppContext.BaseDirectory);
+        try
+        {
+            var env = new CheckpointEnvironment(ckpt, null, dev, deviceRequired: true);
+            Assert.Null(env.Dir);                                                    // the fixtures that look at Dir stay out of the way too
+            Assert.Contains($"{dev}=cpu", new NeedsCheckpoint(env).Skip);
+            Assert.Contains($"{dev}=cuda", new NeedsCpu(env).Skip);
+            Assert.DoesNotContain(ckpt, new NeedsCheckpoint(env).Skip);              // the checkpoint is fine: the reason is the device
+        }
+        finally { Environment.SetEnvironmentVariable(ckpt, null); }
+    }
+
+    [Theory]
+    [InlineData("cpu")]
+    [InlineData("CUDA")]
+    public void WhenTheDeviceIsRequired_SettingItRunsTheTests(string device)
+    {
+        var ckpt = "MUSICGEN_CORE_TEST_CKPT5"; var dev = "MUSICGEN_CORE_TEST_DEV5";
+        Environment.SetEnvironmentVariable(ckpt, AppContext.BaseDirectory);
+        Environment.SetEnvironmentVariable(dev, device);
+        try
+        {
+            var env = new CheckpointEnvironment(ckpt, null, dev, deviceRequired: true);
+            Assert.Equal(AppContext.BaseDirectory, env.Dir);
+            Assert.Null(new NeedsCheckpoint(env).Skip);
+            Assert.Equal(device.ToLowerInvariant(), env.DeviceName);
+        }
+        finally { Environment.SetEnvironmentVariable(ckpt, null); Environment.SetEnvironmentVariable(dev, null); }
+    }
+
+    [Fact]
+    public void WhenTheDeviceIsRequired_NoCheckpointStillSaysTheCheckpointIsMissing()
+    {
+        var env = new CheckpointEnvironment(Unset, null, "MUSICGEN_CORE_TEST_UNSET_DEVICE", deviceRequired: true);
+        Assert.Contains(Unset, new NeedsCheckpoint(env).Skip);
+    }
+
+    [Fact]
+    public void RequiringTheDevice_NeedsTheNameOfItsVariable() =>
+        Assert.Throws<ArgumentException>(() => new CheckpointEnvironment(Unset, null, null, deviceRequired: true));
 }
