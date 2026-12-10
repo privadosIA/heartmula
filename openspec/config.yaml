@@ -1,6 +1,6 @@
 schema: spec-driven
 context: |
-  Project: HeartMuLa.Net, a C# port (.NET 8 + TorchSharp) of https://github.com/HeartMuLa/heartlib
+  Project: HeartMuLa.Net, a C# port (.NET 10 + TorchSharp) of https://github.com/HeartMuLa/heartlib
   (music generation: Llama-3.2-3B LLM + 8-codebook RVQ decoder + HeartCodec codec).
 
   Hard rules:

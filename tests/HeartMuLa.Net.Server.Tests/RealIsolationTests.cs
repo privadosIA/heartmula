@@ -81,7 +81,8 @@ public class RealIsolationTests
         {
             var id = await Submit(client);
             var (_, secs) = await WaitFinal(client, id);
-            Assert.True(cli.Wav.SequenceEqual(await client.GetByteArrayAsync($"/songs/{id}/audio")), "process mode differs from generate --wav\n" + cli.Output);
+            var served = await client.GetByteArrayAsync($"/songs/{id}/audio");
+            Assert.True(cli.Wav.SequenceEqual(served), "process mode differs from generate --wav\n" + cli.Output);
 
             int after0 = await SettleMiB(mc), after1 = cc == mc ? after0 : await SettleMiB(cc);
             Gpu.Record($"process: song of 2 s took {secs:F1} s (model load included); model card {mc}: {base0} -> {after0} MiB, codec card {cc}: {base1} -> {after1} MiB");
@@ -108,7 +109,8 @@ public class RealIsolationTests
         {
             var id = await Submit(client);
             var (_, secs) = await WaitFinal(client, id);
-            Assert.True(cli.Wav.SequenceEqual(await client.GetByteArrayAsync($"/songs/{id}/audio")), "inprocess mode differs from generate --wav\n" + cli.Output);
+            var served = await client.GetByteArrayAsync($"/songs/{id}/audio");
+            Assert.True(cli.Wav.SequenceEqual(served), "inprocess mode differs from generate --wav\n" + cli.Output);
             var second = await Submit(client);
             var (_, secs2) = await WaitFinal(client, second);
             int after0 = await SettleMiB(mc), after1 = cc == mc ? after0 : await SettleMiB(cc);
@@ -179,7 +181,8 @@ public class RealIsolationTests
             Assert.True(freed < TimeSpan.FromSeconds(3), $"the memory took {freed} to come back");
 
             var (_, _) = await WaitFinal(client, next);
-            Assert.True(cli.Wav.SequenceEqual(await client.GetByteArrayAsync($"/songs/{next}/audio")), "the song after a kill differs from the CLI's");
+            var served = await client.GetByteArrayAsync($"/songs/{next}/audio");
+            Assert.True(cli.Wav.SequenceEqual(served), "the song after a kill differs from the CLI's");
         }
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
     }

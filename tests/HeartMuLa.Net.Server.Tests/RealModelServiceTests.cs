@@ -184,7 +184,8 @@ public class RealModelServiceTests : IClassFixture<RealServiceFixture>
     {
         var id = await f.Submit(Song());
         Assert.Equal("succeeded", await f.WaitFinal(id));
-        Assert.True(f.CliWav!.SequenceEqual(await f.Audio(id)), "the service's WAV differs from generate --wav\n" + f.CliOutput);
+        var served = await f.Audio(id);
+        Assert.True(f.CliWav!.SequenceEqual(served), "the service's WAV differs from generate --wav\n" + f.CliOutput);
     }
 
     [RequiresRealModel]

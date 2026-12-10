@@ -1,6 +1,6 @@
 # HeartMuLa.Net
 
-C# port (.NET 8 + TorchSharp) of [heartlib](https://github.com/HeartMuLa/heartlib), the HeartMuLa music generation model.
+C# port (.NET 10 + TorchSharp) of [heartlib](https://github.com/HeartMuLa/heartlib), the HeartMuLa music generation model.
 This site is the API reference, generated from the XML documentation comments in the source.
 
 ## Where to start

@@ -2,7 +2,7 @@
 
 > Part of [Veritmo](https://veritmo.xuxo.net/): a song made with this port, and examples of every other engine, are on its public page (es/en).
 
-C# port (.NET 8 + TorchSharp) of [heartlib](https://github.com/HeartMuLa/heartlib), the HeartMuLa music generation model.
+C# port (.NET 10 + TorchSharp) of [heartlib](https://github.com/HeartMuLa/heartlib), the HeartMuLa music generation model.
 
 Status: backbone, decoder and generation loop (LLM + codebook decoder + sampling) validated against Python with automated tests (C1–C4, see `openspec/`); real tokenizer and Python-compatible text preparation (C5); HeartCodec vocoder, flow matching and windowed decode (C6–C8). `generate --wav` goes from text to a WAV file end to end.
 
@@ -13,7 +13,7 @@ Everything runs in .NET: no Python. To call it over HTTP instead of hosting the 
 **Requirements**
 
 - A checkpoint directory with `HeartMuLa-oss-3B/`, `HeartCodec-oss/`, `tokenizer.json` and `gen_config.json` (the layout of the official download).
-- .NET 8 or newer (`RollForward=Major`, so a machine with only .NET 10 runs it).
+- .NET 10 (the SDK to build, the runtime to run).
 - The sibling `musicgen-core` repository (see "Shared core and CI").
 - One native backend, chosen at build time with `-p:TorchBackend=cpu|cuda-linux|cuda-windows`. The consuming project must be built with the same value as this one, because
   `Directory.Build.props` adds the TorchSharp native package and the tokenizer's native library.
@@ -251,7 +251,7 @@ HeartMuLa.Net.sln
 Directory.Build.props         TorchBackend (cpu by default | cuda-windows | cuda-linux), TorchSharpVersion, MusicGenCoreDir
 tests/HeartMuLa.Net.Tests/    xUnit; [RequiresCheckpoint] reads HEARTMULA_CKPT; tests/fixtures/ (golden run, sha256 in MANIFEST.md)
 src/HeartMuLa.Net/
-  HeartMuLa.Net.csproj        net8.0, TorchSharp, project reference to the core
+  HeartMuLa.Net.csproj        net10.0, TorchSharp, project reference to the core
   Program.cs                  CLI: inspect | check | generate
   Codec/Vocoder.cs            HeartCodec vocoder (scalar_model.decoder): latents → 48 kHz stereo audio, built from the core's conv layers
   Codec/CodecWeights.cs       StrictLoader adapter: prefix scalar_model.decoder., weight_norm folding
@@ -620,7 +620,7 @@ Depends on `musicgen-core` (shared code) and follows `heartlib`, the original. U
 | [`veritmo`](https://github.com/privadosIA/veritmo) | The server: the HTTP API and its contract, the pipelines (video, images, music, 3D), the run history and the services it starts. | Apache-2.0 |
 | [`dashboards-labs`](https://github.com/privadosIA/dashboards-labs) | The dashboards (Angular) that talk to the server through its OpenAPI contract. | Apache-2.0 |
 | [`forms-lib`](https://github.com/privadosIA/forms-lib) | `@core/dynamic-forms`, the Angular library that draws forms and tables from JSON. | Apache-2.0 |
-| [`heartmula`](https://github.com/privadosIA/heartmula) (this repository) | C# (.NET 8 + TorchSharp) port of [heartlib](https://github.com/HeartMuLa/heartlib): the HeartMuLa song generator, run by the server as a service. | Apache-2.0 |
+| [`heartmula`](https://github.com/privadosIA/heartmula) (this repository) | C# (.NET 10 + TorchSharp) port of [heartlib](https://github.com/HeartMuLa/heartlib): the HeartMuLa song generator, run by the server as a service. | Apache-2.0 |
 | [`DiffRhythm2`](https://github.com/privadosIA/DiffRhythm2) | C# port of [DiffRhythm2](https://github.com/ASLP-lab/DiffRhythm2): a diffusion model that writes a whole song. | Apache-2.0 |
 | [`lion-clap`](https://github.com/privadosIA/lion-clap) | C# port of [LAION-CLAP](https://github.com/LAION-AI/CLAP): audio and text embeddings, used to recognise songs. | Apache-2.0 |
 | [`musicgen-core`](https://github.com/privadosIA/musicgen-core) | The TorchSharp building blocks shared by the five ports. | Apache-2.0 |
