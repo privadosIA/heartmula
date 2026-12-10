@@ -9,7 +9,7 @@ uses both GPUs (model on one, codec on the other) without reloading. Python stay
 
 ## What Changes
 
-- New project `src/HeartMuLa.Net.Server` (ASP.NET Core minimal API, net8.0) that references `HeartMuLa.Net`; the CLI, the library and their tests do not change.
+- New project `src/HeartMuLa.Net.Server` (ASP.NET Core minimal API, net10.0) that references `HeartMuLa.Net`; the CLI, the library and their tests do not change.
 - Asynchronous job API, because a song takes seconds to minutes:
   - `POST /songs` (tags, lyrics, `durationMs`, `seed`, `cfgScale`, optional `callbackUrl`) → `202` with a job id.
   - `GET /songs/{id}`: state (`queued | running | succeeded | failed | cancelled`), progress, seed used, timings.

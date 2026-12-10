@@ -2,7 +2,7 @@
 
 ## Context
 
-The current code lives at the root with a single `HeartMuLa.Net.csproj` (net8.0, TorchSharp `0.105.*`, cuda-windows backend by default, `PlatformTarget=x64`). If the tests stayed under the root, the app project's compile glob would include them; that is why `src/` and `tests/` must be separated. The development machine is macOS (Darwin, probably Apple Silicon; `dotnet` is installed), where only the `cpu` backend works. See proposal.md for the motivation.
+The current code lives at the root with a single `HeartMuLa.Net.csproj` (net10.0, TorchSharp `0.105.*`, cuda-windows backend by default, `PlatformTarget=x64`). If the tests stayed under the root, the app project's compile glob would include them; that is why `src/` and `tests/` must be separated. The development machine is macOS (Darwin, probably Apple Silicon; `dotnet` is installed), where only the `cpu` backend works. See proposal.md for the motivation.
 
 ## Goals / Non-Goals
 
@@ -23,7 +23,7 @@ The current code lives at the root with a single `HeartMuLa.Net.csproj` (net8.0,
 4. **`System.CommandLine`**: `Program.cs` uses its own `Args`; if the compiler confirms it is not used, the reference is removed (a pinned beta is free debt).
 5. **`[RequiresCheckpoint]`**: an attribute derived from `FactAttribute` that sets `Skip` when `HEARTMULA_CKPT` is not defined or the directory does not exist. It exposes `Checkpoint.Dir` to the tests. It keeps the parity tests runnable in CI without weights.
 6. **Fixtures in `tests/fixtures/`**: `*.safetensors` are ignored except the small ones agreed in C1; the concrete policy (git LFS or not) is decided in C1. In this change only the folder is created, with a `README.md`.
-7. **Minimal CI**: `ubuntu-latest`, .NET 8, `dotnet build/test -p:TorchBackend=cpu`. No checkpoint cache.
+7. **Minimal CI**: `ubuntu-latest`, .NET 10, `dotnet build/test -p:TorchBackend=cpu`. No checkpoint cache.
 
 On torchtune vs HuggingFace (RoPE, RMSNorm, mask): does not apply, attention/RoPE/norm are not modified.
 Reference fixture: none in this change; C1 generates them with `tools/dump_reference.py`.

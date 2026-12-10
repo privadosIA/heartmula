@@ -19,7 +19,7 @@
 
 ## 4. CI and documentation
 
-- [x] 4.1 Add `.github/workflows/ci.yml` (ubuntu-latest, .NET 8, build + test with `TorchBackend=cpu`); verify with `actionlint` if available or by running the same commands locally (actionlint not available: YAML parsed and commands run locally)
+- [x] 4.1 Add `.github/workflows/ci.yml` (ubuntu-latest, .NET 10, build + test with `TorchBackend=cpu`); verify with `actionlint` if available or by running the same commands locally (actionlint not available: YAML parsed and commands run locally)
 - [x] 4.2 Update `README.md` and paths in `tools/` to the new layout and to the default `cpu` backend; verify that the commands documented in the README run as written (`dotnet build`, `dotnet test`)
 - [x] 4.3 Final integration check: `dotnet build` and `dotnet test` clean from a fresh clone on CPU, without environment variables
 

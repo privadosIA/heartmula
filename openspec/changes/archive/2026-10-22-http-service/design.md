@@ -20,7 +20,7 @@ HeartMuLa.Net exposes `HeartMuLaModel`, `MusicGenerationPipeline` (`Preprocess` 
 
 ## Decisions
 
-**1. ASP.NET Core minimal API + Swashbuckle, in `src/HeartMuLa.Net.Server`.** Minimal APIs keep the surface to five endpoints. `Swashbuckle.AspNetCore` 6.x supports net8.0 and gives the Swagger UI; alternatives: `Microsoft.AspNetCore.OpenApi` (only the document, no UI on net8) and NSwag (heavier). The project targets net8.0 with `RollForward=Major` like the others.
+**1. ASP.NET Core minimal API + Swashbuckle, in `src/HeartMuLa.Net.Server`.** Minimal APIs keep the surface to five endpoints. `Swashbuckle.AspNetCore` 6.x supports net10.0 and gives the Swagger UI; alternatives: `Microsoft.AspNetCore.OpenApi` (only the document, no UI on net8) and NSwag (heavier). The project targets net8.0 with `RollForward=Major` like the others.
 
 **2. One `GenerationWorker` as a `BackgroundService` on a dedicated long-running thread, fed by a bounded `Channel<Job>`.** TorchSharp and the CUDA context are used from one thread, FIFO order is the channel's, and the bound gives the `429`. A job store (`ConcurrentDictionary<Guid, Job>`) holds state; the worker is the only writer of a job's state after it starts. Alternative: a queue library or Hangfire (a database for no benefit).
 
